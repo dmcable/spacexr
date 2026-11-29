@@ -15,6 +15,14 @@ Bioconductor version only implements RCTD, so CSIDE users should
 continue to use this GitHub repo and follow the installation
 instructions below.
 
+The Bioconductor RCTD tutorial uses `rctdSim`, a dataset bundled with
+the Bioconductor build. In a fresh R session, run
+`utils::data(package = "spacexr")` to check whether your installed copy
+includes it. Use the tutorial for the build you installed. [Bioconductor
+RCTD
+tutorial](https://bioconductor.org/packages/release/bioc/vignettes/spacexr/inst/doc/rctd-tutorial.html#installation)
+· [GitHub RCTD vignette](vignettes/spatial-transcriptomics.Rmd)
+
 Welcome to *spacexr*, an R package for learning cell types and cell
 type-specific differential expression in spatial transcriptomics data.
 
