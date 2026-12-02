@@ -25,11 +25,13 @@
 #' @param logs (default FALSE) if TRUE, writes progress to logs/de_logs.txt
 #' @param test_error (default FALSE) if TRUE, exits after testing for error messages without running CSIDE.
 #' If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.
-#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-#' standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.
+#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+#' (about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+#' range under 'minmax' or for a 0/1 covariate.
 #' @param fdr_method (default BH) if BH, uses the Benjamini-Hochberg method. Otherwise, uses local fdr with an empirical null.
-#' @param medv (default 0.5) the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
-#' have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required).
+#' @param medv (default NULL) the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
+#' have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required). NULL uses the mean of
+#' explanatory.variable (0 after z-scoring) under covariate_scaling = 'zscore', and 0.5 under 'minmax'.
 #' @param covariate_scaling (default 'zscore') how each non-intercept column of the design matrix is scaled before
 #' fitting. 'zscore' centres the column (when the design has an intercept) and divides it by its standard deviation, so
 #' coefficients are per standard deviation of the covariate; 'minmax' rescales it to 0-1 as in earlier versions, so
@@ -42,27 +44,32 @@
 run.CSIDE.single <- function(myRCTD, explanatory.variable,  cell_types = NULL, cell_type_threshold = 125,
                           gene_threshold = 5e-5, doublet_mode = T, weight_threshold = NULL,
                           sigma_gene = T, PRECISION.THRESHOLD = 0.05, cell_types_present = NULL, fdr = .01,
-                          test_genes_sig = T, normalize_expr = F, logs=F, log_fc_thresh = NULL, test_error = F, fdr_method = 'BH', medv = 0.5,
+                          test_genes_sig = T, normalize_expr = F, logs=F, log_fc_thresh = NULL, test_error = F, fdr_method = 'BH', medv = NULL,
                           covariate_scaling = 'zscore') {
   X2 <- build.designmatrix.single(myRCTD, explanatory.variable)
   barcodes <- rownames(X2)
   explanatory.variable <- explanatory.variable[barcodes]
   region_thresh <- cell_type_threshold / 2
+  split_at <- paste0('medv = ', medv)
+  if(is.null(medv)) { # z-score splits at the covariate's mean (z = 0), min-max at the middle of its range
+    medv <- if(identical(covariate_scaling, 'minmax')) 0.5 else mean(X2[,2])
+    split_at <- if(identical(covariate_scaling, 'minmax')) 'medv = 0.5' else 'the mean of explanatory.variable'
+  }
   r1 <- barcodes[X2[,2] < medv]
   if(length(r1) < region_thresh)
-    stop(paste0('run.CSIDE.single: number of pixels with explanatory.variable at least medv = ',medv,
+    stop(paste0('run.CSIDE.single: number of pixels with explanatory.variable below ', split_at,
                 " is less than (one half of cell_type_threshold) = ", region_thresh,
-                ". Please make sure that explanatory.variable attains a large value sufficiently often."))
+                ". Please make sure that explanatory.variable attains a small value sufficiently often."))
   cell_type_filter <- aggregate_cell_types(myRCTD, r1, doublet_mode = doublet_mode) >= region_thresh
   r2 <- barcodes[X2[,2] > medv]
   if(length(r2) < region_thresh)
-    stop(paste0('run.CSIDE.single: number of pixels with explanatory.variable below medv = ',medv,
+    stop(paste0('run.CSIDE.single: number of pixels with explanatory.variable above ', split_at,
                 " is less than (one half of cell_type_threshold) = ", region_thresh,
-                ". Please make sure that explanatory.variable attains a small value sufficiently often."))
+                ". Please make sure that explanatory.variable attains a large value sufficiently often."))
   cell_type_filter <- cell_type_filter & (aggregate_cell_types(myRCTD, r2, doublet_mode = doublet_mode) >= region_thresh)
   message(paste0('run.CSIDE.single: filtered out cell types: ', list(which(!cell_type_filter)),
-                 ' due to not having sufficiently many pixels with explanatory.value on either side of medv = ',medv,
-                 '. Please note that it is required to have on either side of medv at least (one half of cell_type_threshold) = ',
+                 ' due to not having sufficiently many pixels with explanatory.value on either side of ', split_at,
+                 '. Please note that it is required to have on either side at least (one half of cell_type_threshold) = ',
                  region_thresh, ' pixels.'))
   return(run.CSIDE(myRCTD, X2, barcodes, cell_types, gene_threshold = gene_threshold, cell_type_threshold = cell_type_threshold,
                        doublet_mode = doublet_mode, test_mode = 'individual', params_to_test = 2,
@@ -260,8 +267,9 @@ run.CSIDE.regions <- function(myRCTD, region_list, cell_types = NULL,
 #' @param logs (default FALSE) if TRUE, writes progress to logs/de_logs.txt
 #' @param test_error (default FALSE) if TRUE, exits after testing for error messages without running CSIDE.
 #' If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.
-#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-#' standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.
+#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+#' (about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+#' range under 'minmax' or for a 0/1 covariate.
 #' @param fdr_method (default BH) if BH, uses the Benjamini-Hochberg method. Otherwise, uses local fdr with an empirical null.
 #' @param covariate_scaling (default 'zscore') how each non-intercept column of the design matrix is scaled before
 #' fitting. 'zscore' centres the column (when the design has an intercept) and divides it by its standard deviation, so
@@ -333,8 +341,9 @@ run.CSIDE <- function(myRCTD, X, barcodes, cell_types = NULL, gene_threshold = 5
 #' @param normalize_expr (default FALSE) if TRUE, constrains total gene expression to sum to 1 in each condition.
 #' Setting normalize_expr = TRUE is only valid for testing single parameters with test_mode = 'individual'.
 #' @param logs (default FALSE) if TRUE, writes progress to logs/de_logs.txt
-#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-#' standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.
+#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+#' (about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+#' range under 'minmax' or for a 0/1 covariate.
 #' @param test_error (default FALSE) if TRUE, exits after testing for error messages without running CSIDE.
 #' If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.
 #' @param fdr_method (default BH) if BH, uses the Benjamini-Hochberg method. Otherwise, uses local fdr with an empirical null.
@@ -455,9 +464,9 @@ run.CSIDE.general <- function(myRCTD, X1, X2, barcodes, cell_types = NULL, gene_
   return(myRCTD)
 }
 
-# 0.1 per SD for a z-scored tested column; 0.4 otherwise (per range under min-max, or a 0/1 difference)
+# 0.25 on the log2 scale (about 0.173) per SD for a z-scored tested column; 0.4 otherwise (per range under min-max, or a 0/1 difference)
 default_log_fc_thresh <- function(covariate_scaling, X2, params_to_test) {
-  if(identical(covariate_scaling, 'zscore') && !all(X2[, params_to_test] %in% c(0, 1))) 0.1 else 0.4
+  if(identical(covariate_scaling, 'zscore') && !all(X2[, params_to_test] %in% c(0, 1))) 0.25 * log(2) else 0.4
 }
 
 get_sig_genes <- function(puck, myRCTD, gene_list_tot, cell_types, my_beta, barcodes, nUMI,

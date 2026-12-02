@@ -26,7 +26,7 @@ run.CSIDE.replicates(
   barcodes = NULL,
   log_fc_thresh = NULL,
   test_error = F,
-  medv = 0.5,
+  medv = NULL,
   params_to_test = NULL,
   test_mode = "individual",
   covariate_scaling = "zscore"
@@ -78,14 +78,16 @@ If 'nonparam', calls \code{\link{run.CSIDE.nonparam}}. If 'general', calls \code
 
 \item{barcodes}{for de_mode = nonparam, the barcodes, or pixel names, of the \code{\linkS4class{SpatialRNA}} object to be used when fitting the model.}
 
-\item{log_fc_thresh}{(default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.}
+\item{log_fc_thresh}{(default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+(about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+range under 'minmax' or for a 0/1 covariate.}
 
 \item{test_error}{(default FALSE) if TRUE, first tests for error messages before running CSIDE.
 If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.}
 
-\item{medv}{(default 0.5) for single model, the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
-have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required).}
+\item{medv}{(default NULL) for single model, the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
+have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required). NULL uses the mean of
+explanatory.variable (0 after z-scoring) under covariate_scaling = 'zscore', and 0.5 under 'minmax'.}
 
 \item{covariate_scaling}{(default 'zscore') how each non-intercept column of the design matrix is scaled before
 fitting. 'zscore' centres the column (when the design has an intercept) and divides it by its standard deviation, so

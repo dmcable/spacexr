@@ -74,8 +74,9 @@ Setting normalize_expr = TRUE is only valid for testing single parameters with t
 
 \item{logs}{(default FALSE) if TRUE, writes progress to logs/de_logs.txt}
 
-\item{log_fc_thresh}{(default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.}
+\item{log_fc_thresh}{(default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+(about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+range under 'minmax' or for a 0/1 covariate.}
 
 \item{test_error}{(default FALSE) if TRUE, exits after testing for error messages without running CSIDE.
 If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.}

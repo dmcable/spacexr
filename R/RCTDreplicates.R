@@ -120,12 +120,14 @@ run.RCTD.replicates <- function(RCTD.replicates, doublet_mode = "doublet") {
 #' @param de_mode (default 'single', otherwise 'nonparam' or 'general') if 'single', calls \code{\link{run.CSIDE.single}}.
 #' If 'nonparam', calls \code{\link{run.CSIDE.nonparam}}. If 'general', calls \code{\link{run.CSIDE}}.
 #' @param df (default 15) for de_mode = nonparam, the degrees of freedom, or number of basis functions to be used in the model.
-#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.1 per
-#' standard deviation for a z-scored covariate, and 0.4 across the covariate's range under 'minmax' or for a 0/1 covariate.
+#' @param log_fc_thresh (default NULL) the natural log fold change cutoff for differential expression. NULL uses 0.25 * log(2)
+#' (about 0.173, i.e. 0.25 on the log2 scale) per standard deviation for a z-scored covariate, and 0.4 across the covariate's
+#' range under 'minmax' or for a 0/1 covariate.
 #' @param test_error (default FALSE) if TRUE, first tests for error messages before running CSIDE.
 #' If set to TRUE, this can be used to quickly evaluate if CSIDE will run without error.
-#' @param medv (default 0.5) for single model, the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
-#' have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required).
+#' @param medv (default NULL) for single model, the cutoff value of explanatory.variable (after 0-1 normalization) for determining if enough pixels for each cell type
+#' have explanatory-variable greater than or less than this value (minimum cell_type_threshold/2 required). NULL uses the mean of
+#' explanatory.variable (0 after z-scoring) under covariate_scaling = 'zscore', and 0.5 under 'minmax'.
 #' @param test_genes_sig_individual (default FALSE) logical controlling whether on individual samples genes will be tested for significance.
 #' @param params_to_test: (default 2 for test_mode = 'individual', all parameters for test_mode = 'categorical'). An integer vector of parameter
 #' indices to test. For example c(1,4,5) would test only parameters corresponding to columns 1, 4, and 5 of the design matrix.
@@ -141,7 +143,7 @@ run.CSIDE.replicates <- function(RCTD.replicates, cell_types, explanatory.variab
                                  gene_threshold = 5e-5, doublet_mode = T, weight_threshold = NULL,
                                  sigma_gene = T, PRECISION.THRESHOLD = 0.05, cell_types_present = NULL,
                                  fdr = .01, population_de = F, replicate_index = NULL, normalize_expr = F, test_genes_sig_individual = F,
-                                 de_mode = 'single', df = 15, barcodes = NULL, log_fc_thresh = NULL, test_error = F, medv = 0.5,
+                                 de_mode = 'single', df = 15, barcodes = NULL, log_fc_thresh = NULL, test_error = F, medv = NULL,
                                  params_to_test = NULL, test_mode = 'individual', covariate_scaling = 'zscore') {
   if(!(de_mode %in% c('single','nonparam', 'general')))
     stop('run.CISDE.replicates: de_mode must be set to "single", "general", or "nonparam".')
@@ -240,8 +242,8 @@ merge_RCTD_objects <- function(RCTD.reps, replicate_names, group_ids = NULL) {
 #' @param CT.PROP (default 0.5) minimum ratio of gene expression within cell type compared to other cell types
 #' @param fdr (default 0.01) false discovery rate
 #' @param log_fc_thresh (default NULL) minimum natural log estimated DE threshold. NULL uses the value from fitting the
-#' first replicate (0.1 per standard deviation for a z-scored covariate, 0.4 across the covariate's range under 'minmax' or
-#' for a 0/1 covariate), or 0.4 for fits made before the covariate_scaling option.
+#' first replicate (0.25 * log(2), about 0.173, per standard deviation for a z-scored covariate, 0.4 across the
+#' covariate's range under 'minmax' or for a 0/1 covariate), or 0.4 for fits made before the covariate_scaling option.
 #' @param params_to_test: (default 2 for test_mode = 'individual', all parameters for test_mode = 'categorical'). An integer vector of parameter
 #' indices to test. Note, for population mode, only the first parameter is tested.
 #' @param normalize_expr (default FALSE) if TRUE, constrains total gene expression to sum to 1 in each condition
